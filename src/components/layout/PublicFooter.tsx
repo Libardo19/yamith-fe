@@ -38,6 +38,7 @@ export function PublicFooter({ sedes }: { sedes: Sede[] }) {
           </p>
           <Link href="/privacidad">Privacidad</Link>
           <Link href="/terminos">Términos</Link>
+          <span className="reference-footer-credit">Desarrollado por Jelix</span>
         </div>
       </div>
     </footer>

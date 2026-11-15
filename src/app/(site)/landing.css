@@ -1170,6 +1170,9 @@
 .reference-footer-bottom p {
   margin-right: auto;
 }
+.reference-footer-credit {
+  opacity: 0.7;
+}
 .motion-ready [data-reveal] {
   transition:
     clip-path 0.9s ease,
