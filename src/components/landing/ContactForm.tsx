@@ -2,16 +2,20 @@
 
 import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
-import { CheckCircle2 } from 'lucide-react'
+import { CheckCircle2, MessageCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Alert, Checkbox, Field, Input, Select, Textarea } from '@/components/ui/Form'
+import { brand, whatsappLink } from '@/content/site'
 import { api, ApiError } from '@/lib/api'
 import { track } from '@/lib/analytics'
 import type { ProcedureCard, Sede } from '@/types/api'
 
 type Errors = Record<string, string | undefined>
 
-/** Formulario de agendamiento visible (no popup). POST /public/leads → correo al doctor. */
+/**
+ * Formulario de agendamiento visible (no popup). POST /public/leads → correo al doctor y panel,
+ * y luego lleva a la persona al WhatsApp del consultorio con todos sus datos ya escritos.
+ */
 export function ContactForm({
   sedes,
   procedures,
@@ -24,6 +28,33 @@ export function ContactForm({
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle')
   const [errors, setErrors] = useState<Errors>({})
   const [formError, setFormError] = useState<string | null>(null)
+  const [waHref, setWaHref] = useState<string | null>(null)
+
+  /** Mensaje de WhatsApp con todo lo que la persona llenó. */
+  function mensajeWhatsApp(value: (k: string) => string) {
+    const sede = sedes.find((s) => s.slug === value('sede'))?.city
+    const procedimiento = procedures.find((p) => p.slug === value('procedure'))?.name
+    const lineas = [
+      `Hola, quiero agendar una valoración con el ${brand.name}.`,
+      '',
+      `Nombre: ${value('name')}`,
+      `Celular: ${value('phone')}`,
+      value('email') ? `Correo: ${value('email')}` : null,
+      `Sede: ${sede ?? 'Por definir'}`,
+      `Procedimiento: ${procedimiento ?? 'Aún no lo sé'}`,
+      `Tipo de valoración: ${value('modality') === 'VIRTUAL' ? 'Virtual' : 'Presencial'}`,
+      value('message') ? `Mensaje: ${value('message')}` : null
+    ]
+    return lineas.filter((l) => l !== null).join('\n')
+  }
+
+  /** Guarda el enlace (por si el navegador no abre WhatsApp solo) y redirige. */
+  function irAWhatsApp(value: (k: string) => string) {
+    const href = whatsappLink(brand.whatsapp, mensajeWhatsApp(value))
+    setWaHref(href)
+    track('whatsapp_click', { ubicacion: 'formulario', sede: value('sede') })
+    window.location.href = href
+  }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -54,11 +85,17 @@ export function ContactForm({
       })
       track('lead_submit', { sede: value('sede'), procedimiento: value('procedure') })
       setStatus('sent')
+      irAWhatsApp(value)
     } catch (err) {
-      setStatus('idle')
       if (err instanceof ApiError && err.details) {
+        setStatus('idle')
         setErrors(Object.fromEntries(Object.entries(err.details).map(([k, v]) => [k, v[0]])))
+      } else if (value('name').trim() && value('phone').trim()) {
+        // Si el servidor falla, la solicitud no se pierde: se va igual por WhatsApp.
+        setStatus('sent')
+        irAWhatsApp(value)
       } else {
+        setStatus('idle')
         setFormError(
           err instanceof ApiError
             ? err.message
@@ -74,8 +111,19 @@ export function ContactForm({
         <CheckCircle2 className="size-12 text-gold-500" aria-hidden />
         <h3 className="mt-5 text-2xl">¡Gracias! Recibimos tu solicitud</h3>
         <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted">
-          Te contactaremos muy pronto por WhatsApp o correo para coordinar tu valoración.
+          Te estamos llevando a WhatsApp con tus datos para coordinar tu valoración. Si no se abre,
+          usa el botón.
         </p>
+        {waHref ? (
+          <a
+            href={waHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-6 inline-flex items-center gap-2 bg-[#25d366] px-6 py-3 text-xs font-semibold tracking-[0.14em] text-navy-950 uppercase"
+          >
+            <MessageCircle className="size-4" aria-hidden /> Abrir WhatsApp
+          </a>
+        ) : null}
         <Link
           href="/registro"
           className="mt-6 text-sm font-semibold text-gold-700 underline underline-offset-4"
