@@ -1,13 +1,12 @@
 'use client'
 
 import { MapPin, MessageCircle } from 'lucide-react'
-import { isPendingWhatsapp, whatsappLink } from '@/content/site'
+import { sedeWhatsapp, whatsappLink } from '@/content/site'
 import { track } from '@/lib/analytics'
 import { cn } from '@/lib/cn'
 import type { Sede } from '@/types/api'
 
 export function SedeCard({ sede, tone = 'light' }: { sede: Sede; tone?: 'light' | 'dark' }) {
-  const pending = isPendingWhatsapp(sede.whatsapp)
   const dark = tone === 'dark'
   return (
     <article
@@ -24,19 +23,13 @@ export function SedeCard({ sede, tone = 'light' }: { sede: Sede; tone?: 'light' 
         {!/pendiente/i.test(sede.address) ? sede.address : sede.city}
       </p>
       <a
-        href={
-          pending
-            ? '#agendar'
-            : whatsappLink(sede.whatsapp, `Hola, quiero agendar una valoración en la ${sede.name}.`)
-        }
-        target={pending ? undefined : '_blank'}
+        href={whatsappLink(
+          sedeWhatsapp(sede.whatsapp),
+          `Hola, quiero agendar una valoración en la ${sede.name}.`
+        )}
+        target="_blank"
         rel="noopener noreferrer"
-        onClick={() =>
-          track(pending ? 'agendar_click' : 'whatsapp_click', {
-            ubicacion: 'sede',
-            sede: sede.slug
-          })
-        }
+        onClick={() => track('whatsapp_click', { ubicacion: 'sede', sede: sede.slug })}
         className={cn(
           'mt-6 inline-flex items-center justify-center gap-2 border px-4 py-2.5 text-[11px] font-semibold tracking-[0.16em] uppercase transition-colors',
           dark
@@ -45,7 +38,7 @@ export function SedeCard({ sede, tone = 'light' }: { sede: Sede; tone?: 'light' 
         )}
       >
         <MessageCircle className="size-4" aria-hidden />
-        {pending ? 'Agendar en' : 'WhatsApp'} {sede.city}
+        Agendar en {sede.city}
       </a>
     </article>
   )

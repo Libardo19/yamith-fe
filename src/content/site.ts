@@ -9,7 +9,9 @@ export const brand = {
   name: 'Dr. Yamith Cuello',
   tagline: 'Plastic Surgery',
   specialty: 'Cirujano Plástico, Estético y Reconstructivo',
-  cities: ['Pereira', 'Barranquilla', 'Valledupar']
+  cities: ['Pereira', 'Barranquilla', 'Valledupar'],
+  /** WhatsApp general del consultorio: recibe las solicitudes de la web. */
+  whatsapp: '573122179776'
 }
 
 export const hero = {
@@ -266,3 +268,7 @@ export const whatsappLink = (
 /** true mientras el número sea el provisional del seed. */
 export const isPendingWhatsapp = (number: string) =>
   !/^\+?[1-9]\d{9,14}$/.test(number) || /^570+$/.test(number)
+
+/** WhatsApp de la sede, o el general del consultorio mientras la sede no tenga uno propio. */
+export const sedeWhatsapp = (number: string) =>
+  isPendingWhatsapp(number) ? brand.whatsapp : number

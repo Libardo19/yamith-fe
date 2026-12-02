@@ -18,6 +18,7 @@ import { DocumentRow } from '@/components/tracking/files'
 import { ButtonLink } from '@/components/ui/Button'
 import { Alert } from '@/components/ui/Form'
 import { useSession } from '@/lib/session'
+import { brand, whatsappLink } from '@/content/site'
 import { useApi } from '@/lib/use-api'
 import type { PatientDashboard } from '@/types/api'
 
@@ -170,13 +171,18 @@ export default function PortalHome() {
                 <p className="text-sm text-muted">
                   Escríbenos si tienes dudas sobre tu recuperación.
                 </p>
-                <Link
-                  href="/contacto"
+                <a
+                  href={whatsappLink(
+                    brand.whatsapp,
+                    `Hola, soy ${firstName}, paciente del ${brand.name}. Tengo una duda sobre mi recuperación.`
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-navy-900"
                 >
-                  <MessageCircle className="size-4 text-[#1f9d55]" aria-hidden /> WhatsApp de tu
-                  sede
-                </Link>
+                  <MessageCircle className="size-4 text-[#1f9d55]" aria-hidden /> Escríbenos por
+                  WhatsApp
+                </a>
                 <p className="mt-4 border-t border-line pt-4 text-xs text-muted">
                   Si presentas una urgencia, comunícate de inmediato con el consultorio o acude a
                   urgencias.
