@@ -11,7 +11,9 @@ export const brand = {
   specialty: 'Cirujano Plástico, Estético y Reconstructivo',
   cities: ['Pereira', 'Barranquilla', 'Valledupar'],
   /** WhatsApp general del consultorio: recibe las solicitudes de la web. */
-  whatsapp: '573122179776'
+  whatsapp: '573122179776',
+  /** Usuario de Instagram del doctor (sin @). */
+  instagram: 'dr.yamithcuello'
 }
 
 export const hero = {

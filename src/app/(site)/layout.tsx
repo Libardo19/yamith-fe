@@ -1,3 +1,4 @@
+import { InstagramFloat } from '@/components/layout/InstagramFloat'
 import { PublicFooter } from '@/components/layout/PublicFooter'
 import { ReloadToTop } from '@/components/layout/ReloadToTop'
 import { SiteHeader } from '@/components/layout/SiteHeader'
@@ -22,6 +23,7 @@ export default async function SiteLayout({ children }: LayoutProps<'/'>) {
         {children}
       </main>
       <PublicFooter sedes={sedes} />
+      <InstagramFloat />
       <WhatsAppFloat whatsapp={sedes[0]?.whatsapp ?? ''} />
       <MetaPixel />
     </>
