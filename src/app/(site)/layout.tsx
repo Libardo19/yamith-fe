@@ -4,11 +4,12 @@ import { ReloadToTop } from '@/components/layout/ReloadToTop'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { WhatsAppFloat } from '@/components/layout/WhatsAppFloat'
 import { MetaPixel } from '@/components/seo/MetaPixel'
-import { getSedes } from '@/lib/public-data'
+import { getProcedures, getSedes } from '@/lib/public-data'
 import './landing.css'
 
 export default async function SiteLayout({ children }: LayoutProps<'/'>) {
-  const sedes = await getSedes()
+  const [sedes, procedures] = await Promise.all([getSedes(), getProcedures()])
+  const menu = procedures.map(({ slug, name, category }) => ({ slug, name, category }))
   return (
     <>
       <ReloadToTop />
@@ -18,7 +19,7 @@ export default async function SiteLayout({ children }: LayoutProps<'/'>) {
       >
         Saltar al contenido
       </a>
-      <SiteHeader />
+      <SiteHeader procedures={menu} />
       <main id="contenido" className="public-content flex-1">
         {children}
       </main>

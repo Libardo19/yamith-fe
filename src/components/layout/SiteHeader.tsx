@@ -1,8 +1,8 @@
 'use client'
 import { usePathname } from 'next/navigation'
-import { HomeMasthead } from './HomeMasthead'
+import { HomeMasthead, type MenuProcedure } from './HomeMasthead'
 
-export function SiteHeader() {
+export function SiteHeader({ procedures }: { procedures: MenuProcedure[] }) {
   const pathname = usePathname()
-  return <HomeMasthead key={pathname} />
+  return <HomeMasthead key={pathname} procedures={procedures} />
 }
