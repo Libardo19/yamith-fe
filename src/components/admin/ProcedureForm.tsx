@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import Link from 'next/link'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
@@ -28,6 +29,7 @@ const IMAGES = [
   'doctor-consultorio',
   'doctor-traje',
   'doctor-hero',
+  'doctor-hero-editorial',
   'doctor-scrubs-logo',
   'doctor-quirofano',
   'recepcion-logo',
@@ -76,6 +78,15 @@ export function ProcedureForm({
       isFeatured: f.get('isFeatured') === 'on',
       isPublished: f.get('isPublished') === 'on',
       sortOrder: Number(formValue(f, 'sortOrder') || 0),
+      surgeryTime: formValue(f, 'surgeryTime') || null,
+      recoveryTime: formValue(f, 'recoveryTime') || null,
+      postopTime: formValue(f, 'postopTime') || null,
+      recoveryInfo: formValue(f, 'recoveryInfo'),
+      postopInfo: formValue(f, 'postopInfo'),
+      postopCare: formValue(f, 'postopCare')
+        .split('\n')
+        .map((c) => c.trim())
+        .filter(Boolean),
       seoTitle: formValue(f, 'seoTitle') || null,
       seoDescription: formValue(f, 'seoDescription') || null
     }
@@ -137,6 +148,85 @@ export function ProcedureForm({
             name="benefits"
             rows={4}
             defaultValue={initial?.benefits.join('\n')}
+          />
+        </Field>
+
+        <fieldset className="space-y-4">
+          <legend className="text-[11px] font-semibold tracking-[0.14em] text-navy-800 uppercase">
+            Datos rápidos de la ficha
+          </legend>
+          <p className="text-xs text-muted">
+            Aparecen con ícono debajo de “¿Qué es…?”. Texto libre, por ejemplo “2 horas” o “12
+            días”. Deja vacío lo que no aplique.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="Tiempo de cirugía" htmlFor="surgeryTime" error={e('surgeryTime')}>
+              <Input
+                id="surgeryTime"
+                name="surgeryTime"
+                maxLength={40}
+                placeholder="2 horas"
+                defaultValue={initial?.surgeryTime ?? ''}
+              />
+            </Field>
+            <Field label="Recuperación" htmlFor="recoveryTime" error={e('recoveryTime')}>
+              <Input
+                id="recoveryTime"
+                name="recoveryTime"
+                maxLength={40}
+                placeholder="12 días"
+                defaultValue={initial?.recoveryTime ?? ''}
+              />
+            </Field>
+            <Field label="Postoperatorio" htmlFor="postopTime" error={e('postopTime')}>
+              <Input
+                id="postopTime"
+                name="postopTime"
+                maxLength={60}
+                placeholder="30 días"
+                defaultValue={initial?.postopTime ?? ''}
+              />
+            </Field>
+          </div>
+        </fieldset>
+
+        <Field
+          label="Tiempo de recuperación (detalle)"
+          htmlFor="recoveryInfo"
+          error={e('recoveryInfo')}
+          hint="Primer apartado desplegable de la ficha."
+        >
+          <Textarea
+            id="recoveryInfo"
+            name="recoveryInfo"
+            rows={4}
+            defaultValue={initial?.recoveryInfo ?? ''}
+          />
+        </Field>
+        <Field
+          label="Postoperatorio (detalle)"
+          htmlFor="postopInfo"
+          error={e('postopInfo')}
+          hint="Masajes, terapias y controles."
+        >
+          <Textarea
+            id="postopInfo"
+            name="postopInfo"
+            rows={4}
+            defaultValue={initial?.postopInfo ?? ''}
+          />
+        </Field>
+        <Field
+          label="Cuidados postoperatorios"
+          htmlFor="postopCare"
+          error={e('postopCare')}
+          hint="Uno por línea."
+        >
+          <Textarea
+            id="postopCare"
+            name="postopCare"
+            rows={5}
+            defaultValue={initial?.postopCare?.join('\n') ?? ''}
           />
         </Field>
 
@@ -216,6 +306,19 @@ export function ProcedureForm({
               </button>
             ))}
           </div>
+        </div>
+        <div className="border border-line bg-cream-50 p-4 text-xs leading-relaxed text-muted">
+          <p className="font-semibold text-navy-900">Foto de antes y después</p>
+          <p className="mt-1">
+            La ficha muestra el antes y después publicado para este procedimiento. Mientras no haya
+            uno, se muestra la imagen de arriba.
+          </p>
+          <Link
+            href="/admin/galeria"
+            className="mt-2 inline-block font-semibold text-gold-700 underline underline-offset-2"
+          >
+            Subir o cambiar en Galería
+          </Link>
         </div>
         <Field
           label="Orden"

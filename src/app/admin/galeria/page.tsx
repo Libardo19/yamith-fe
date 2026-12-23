@@ -1,13 +1,13 @@
 'use client'
 
-import { useRef, useState, type FormEvent } from 'react'
-import { Eye, EyeOff, Pencil, Trash2, Upload, X } from 'lucide-react'
+import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react'
+import { Camera, Eye, EyeOff, ImagePlus, Pencil, RotateCcw, Trash2, Upload, X } from 'lucide-react'
 import { LoadingBlock } from '@/components/app/SessionShell'
 import { EmptyState, PageHeader, Panel } from '@/components/app/ui'
 import { BeforeAfterSlider } from '@/components/gallery/BeforeAfterSlider'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
-import { Alert, Checkbox, Field, Input, Select } from '@/components/ui/Form'
+import { Alert, Checkbox, Field, Input, Select, Textarea } from '@/components/ui/Form'
 import { findTechnique, isAbdominoplasty, techniques } from '@/content/techniques'
 import { api, API_URL, ApiError } from '@/lib/api'
 import { cn } from '@/lib/cn'
@@ -214,6 +214,8 @@ function GalleryForm({
   const editing = Boolean(item)
   const [procedureId, setProcedureId] = useState(item?.procedureId ?? item?.procedure?.id ?? '')
   const [pending, setPending] = useState(false)
+  // Cambia tras guardar un resultado nuevo para vaciar las vistas previas de las fotos.
+  const [photosKey, setPhotosKey] = useState(0)
   const selected = procedures.find((p) => p.id === procedureId)
   const showTechnique = isAbdominoplasty(selected?.slug)
 
@@ -230,6 +232,10 @@ function GalleryForm({
     const description = ((f.get('description') as string) ?? '').trim()
     const consentRef = ((f.get('consentRef') as string) ?? '').trim()
     const isPublished = f.get('isPublished') === 'on'
+    if (!item && (!files.has('before') || !files.has('after'))) {
+      onError('Sube la foto de antes y la de después.')
+      return
+    }
     setPending(true)
     try {
       if (item) {
@@ -255,6 +261,7 @@ function GalleryForm({
         await sendForm('/admin/gallery', 'POST', files)
         form.reset()
         setProcedureId('')
+        setPhotosKey((k) => k + 1)
         onSaved('Resultado guardado.')
       }
     } catch (err) {
@@ -263,8 +270,6 @@ function GalleryForm({
       setPending(false)
     }
   }
-
-  const keepHint = editing ? 'Déjalo vacío para conservar la foto actual.' : undefined
 
   return (
     <Panel
@@ -282,47 +287,31 @@ function GalleryForm({
       }
     >
       <form onSubmit={submit} className="space-y-4">
-        {item ? (
-          <div className="grid grid-cols-2 gap-2">
-            {(['antes', 'despues'] as const).map((w) => (
-              <figure key={w} className="relative aspect-[3/4] bg-cream-100">
-                {/* eslint-disable-next-line @next/next/no-img-element -- imagen privada servida por el API */}
-                <img src={staffImage(item, w)} alt="" className="size-full object-cover" />
-                <figcaption className="absolute top-2 left-2 bg-white/90 px-2 py-0.5 text-[10px] font-semibold uppercase">
-                  {w === 'antes' ? 'Antes actual' : 'Después actual'}
-                </figcaption>
-              </figure>
-            ))}
+        <fieldset>
+          <legend className="mb-2 text-xs font-semibold tracking-[0.12em] text-navy-900 uppercase">
+            Fotos del resultado
+          </legend>
+          <div className="grid grid-cols-2 gap-3">
+            <PhotoSlot
+              key={`before-${photosKey}`}
+              name="before"
+              label="Antes"
+              current={item ? staffImage(item, 'antes') : null}
+            />
+            <PhotoSlot
+              key={`after-${photosKey}`}
+              name="after"
+              label="Después"
+              current={item ? staffImage(item, 'despues') : null}
+            />
           </div>
-        ) : null}
-        <Field
-          label={editing ? 'Nueva foto de antes' : 'Foto de antes'}
-          htmlFor="g-before"
-          {...(keepHint ? { hint: keepHint } : {})}
-        >
-          <input
-            id="g-before"
-            name="before"
-            type="file"
-            accept="image/*"
-            required={!editing}
-            className="block w-full text-sm"
-          />
-        </Field>
-        <Field
-          label={editing ? 'Nueva foto de después' : 'Foto de después'}
-          htmlFor="g-after"
-          {...(keepHint ? { hint: keepHint } : {})}
-        >
-          <input
-            id="g-after"
-            name="after"
-            type="file"
-            accept="image/*"
-            required={!editing}
-            className="block w-full text-sm"
-          />
-        </Field>
+          <p className="mt-2 text-xs text-muted">
+            {editing
+              ? 'Toca una foto para cambiarla. La que no cambies se conserva.'
+              : 'Toca cada recuadro o arrastra la foto.'}{' '}
+            JPG, PNG, WEBP o HEIC, máximo 15 MB.
+          </p>
+        </fieldset>
         <Field label="Procedimiento" htmlFor="g-proc">
           <Select
             id="g-proc"
@@ -360,9 +349,10 @@ function GalleryForm({
           htmlFor="g-desc"
           hint="Opcional. Sin datos que identifiquen al paciente."
         >
-          <Input
+          <Textarea
             id="g-desc"
             name="description"
+            rows={3}
             maxLength={300}
             defaultValue={item?.description ?? ''}
           />
@@ -391,5 +381,148 @@ function GalleryForm({
         </Button>
       </form>
     </Panel>
+  )
+}
+
+const MAX_PHOTO_BYTES = 15 * 1024 * 1024
+const PHOTO_TYPES = 'image/jpeg,image/png,image/webp,image/heic,image/heif'
+
+/**
+ * Recuadro de una foto (antes o después): muestra la actual o la recién elegida,
+ * se toca o se arrastra para cambiarla y permite deshacer el cambio.
+ * El <input type="file"> sigue dentro del formulario, así el envío no cambia.
+ */
+function PhotoSlot({
+  name,
+  label,
+  current
+}: {
+  name: 'before' | 'after'
+  label: string
+  current: string | null
+}) {
+  const input = useRef<HTMLInputElement>(null)
+  const [picked, setPicked] = useState<{ url: string; name: string; size: number } | null>(null)
+  const [problem, setProblem] = useState<string | null>(null)
+  const [dragging, setDragging] = useState(false)
+
+  useEffect(() => () => (picked ? URL.revokeObjectURL(picked.url) : undefined), [picked])
+
+  function take(file: File | undefined) {
+    setProblem(null)
+    if (!file) return
+    if (!file.type.startsWith('image/')) return reject('Ese archivo no es una imagen.')
+    if (file.size > MAX_PHOTO_BYTES) return reject('La foto pesa más de 15 MB.')
+    setPicked({ url: URL.createObjectURL(file), name: file.name, size: file.size })
+  }
+
+  function reject(text: string) {
+    clear()
+    setProblem(text)
+  }
+
+  function clear() {
+    if (input.current) input.current.value = ''
+    setPicked(null)
+  }
+
+  function onDrop(e: DragEvent<HTMLLabelElement>) {
+    e.preventDefault()
+    setDragging(false)
+    const file = e.dataTransfer.files[0]
+    if (!file || !input.current) return
+    const dt = new DataTransfer()
+    dt.items.add(file)
+    input.current.files = dt.files
+    take(file)
+  }
+
+  const shown = picked?.url ?? current
+  const id = `g-${name}`
+
+  return (
+    <div className="min-w-0">
+      <label
+        htmlFor={id}
+        onDragOver={(e) => {
+          e.preventDefault()
+          setDragging(true)
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={onDrop}
+        className={cn(
+          'group relative block aspect-[3/4] cursor-pointer overflow-hidden bg-cream-100 transition',
+          'focus-within:ring-2 focus-within:ring-gold-500',
+          shown ? 'border border-line' : 'border-2 border-dashed border-gold-500/50',
+          dragging && 'border-gold-500 ring-2 ring-gold-500'
+        )}
+      >
+        {shown ? (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element -- foto privada o vista previa local */}
+            <img
+              src={shown}
+              alt={`Foto de ${label.toLowerCase()}`}
+              className="size-full object-cover"
+            />
+            <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1.5 bg-gradient-to-t from-navy-950/85 to-transparent px-2 pt-8 pb-3 text-xs font-semibold text-white">
+              <Camera className="size-4" aria-hidden />
+              Cambiar foto
+            </span>
+          </>
+        ) : (
+          <span className="flex size-full flex-col items-center justify-center gap-2 px-3 text-center">
+            <span className="grid size-11 place-items-center rounded-full bg-white text-gold-700 shadow-sm">
+              <ImagePlus className="size-5" aria-hidden />
+            </span>
+            <span className="text-sm font-semibold text-navy-900">Subir foto</span>
+            <span className="text-[11px] leading-tight text-muted">Toca o arrastra aquí</span>
+          </span>
+        )}
+        <span className="absolute top-2 left-2 bg-navy-900 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-white uppercase">
+          {label}
+        </span>
+        {picked ? (
+          <span className="absolute top-2 right-2 bg-gold-500 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-navy-950 uppercase">
+            Nueva
+          </span>
+        ) : null}
+        <input
+          ref={input}
+          id={id}
+          name={name}
+          type="file"
+          accept={PHOTO_TYPES}
+          className="sr-only"
+          onChange={(e) => take(e.target.files?.[0])}
+        />
+      </label>
+      {picked ? (
+        <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
+          <span className="truncate text-muted" title={picked.name}>
+            {picked.name} · {(picked.size / 1024 / 1024).toFixed(1)} MB
+          </span>
+          {current ? (
+            <button
+              type="button"
+              onClick={clear}
+              className="inline-flex shrink-0 items-center gap-1 font-semibold text-navy-900 hover:underline"
+            >
+              <RotateCcw className="size-3" aria-hidden /> Deshacer
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={clear}
+              className="inline-flex shrink-0 items-center gap-1 font-semibold text-danger hover:underline"
+            >
+              <X className="size-3" aria-hidden /> Quitar
+            </button>
+          )}
+        </div>
+      ) : problem ? (
+        <p className="mt-1.5 text-[11px] font-semibold text-danger">{problem}</p>
+      ) : null}
+    </div>
   )
 }
