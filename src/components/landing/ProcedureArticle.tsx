@@ -2,8 +2,15 @@ import { parseProcedureContent } from '@/lib/procedure-content'
 import { procedureSources } from '@/content/procedure-sources'
 import type { ProcedureDetail } from '@/types/api'
 
-export function ProcedureArticle({ procedure }: { procedure: ProcedureDetail }) {
-  const sections = parseProcedureContent(procedure.content)
+export function ProcedureArticle({
+  procedure,
+  skipIntro = false
+}: {
+  procedure: ProcedureDetail
+  /** La introducción ya se mostró en "¿Qué es…?" de la ficha. */
+  skipIntro?: boolean
+}) {
+  const sections = parseProcedureContent(procedure.content).slice(skipIntro ? 1 : 0)
   const sources = procedureSources[procedure.slug] ?? []
   return (
     <section className="procedure-article">

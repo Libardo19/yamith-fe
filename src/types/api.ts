@@ -21,6 +21,14 @@ export interface ProcedureDetail extends ProcedureCard {
   content: string
   benefits: string[]
   faq: Array<{ question: string; answer: string }>
+  /** Datos rápidos de la ficha (texto libre, p. ej. "2 horas"). */
+  surgeryTime?: string | null
+  recoveryTime?: string | null
+  postopTime?: string | null
+  /** Apartados desplegables: recuperación, postoperatorio y cuidados. */
+  recoveryInfo?: string
+  postopInfo?: string
+  postopCare?: string[]
   seoTitle?: string | null
   seoDescription?: string | null
 }
